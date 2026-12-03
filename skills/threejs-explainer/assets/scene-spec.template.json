@@ -1,0 +1,104 @@
+{
+  "specVersion": "1.0",
+  "topic": "Replace with the topic",
+  "audience": {
+    "description": "Replace with the learner profile",
+    "priorKnowledge": [
+      "Replace with one explicit assumption"
+    ]
+  },
+  "learningGoal": {
+    "action": "predict",
+    "statement": "Replace with one observable learning outcome",
+    "misconception": "Replace with the likely misconception"
+  },
+  "representation": {
+    "mode": "3d",
+    "relationshipType": "spatial-structure",
+    "why": "Name the information carried by depth, viewpoint, scale, motion, occlusion, or topology",
+    "rejectedAlternative": "Describe the strongest alternative and why it is weaker"
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "title": "Replace with source title",
+      "locator": "Replace with URL, file path, section, page, or user-provided statement"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Replace with a factual claim visible in the explanation",
+      "kind": "evidence",
+      "evidenceIds": [
+        "e1"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "concept-1",
+      "label": "Replace with a concise concept label",
+      "claimIds": [
+        "c1"
+      ]
+    }
+  ],
+  "scene": {
+    "scaleMode": "schematic",
+    "initialFocus": "object-1",
+    "objects": [
+      {
+        "id": "object-1",
+        "conceptId": "concept-1",
+        "form": "Replace with a geometry or asset description",
+        "encoding": "Explain what position, shape, scale, color, or motion means"
+      }
+    ],
+    "relations": [
+      {
+        "from": "object-1",
+        "to": "object-1",
+        "type": "contains",
+        "meaning": "Replace this self-relation with a real relation or remove it"
+      }
+    ],
+    "camera": {
+      "initialView": "Describe the deterministic initial framing",
+      "allowedActions": [
+        "orbit",
+        "zoom",
+        "reset"
+      ]
+    }
+  },
+  "interactions": [
+    {
+      "id": "interaction-1",
+      "action": "Replace with the learner action",
+      "learningPurpose": "Explain which relationship this reveals",
+      "feedback": "Describe the visible response"
+    }
+  ],
+  "understandingCheck": {
+    "type": "prediction",
+    "prompt": "Replace with the learner prompt",
+    "expectedEvidence": "Describe an observable response that demonstrates the goal"
+  },
+  "accessibility": {
+    "textEquivalent": "Describe the non-canvas equivalent",
+    "keyboardPath": "Describe how all controls are reached and operated",
+    "reducedMotion": "Describe the static or stepped alternative"
+  },
+  "constraints": {
+    "targetViewports": [
+      "desktop",
+      "mobile"
+    ],
+    "performanceBudget": "State a measurable budget or repository baseline",
+    "knownLimits": [
+      "Replace with a genuine limitation"
+    ]
+  }
+}

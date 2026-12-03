@@ -1,0 +1,198 @@
+<!--
+  ============================================================================
+  HyperFrames composition 模板（doc-to-concept-video-hyperframes）
+  ============================================================================
+  这是一个"主模板"参考骨架，演示 i18n + 多 locale composition 的标准模式。
+  Agent 在 Stage 5 应当：
+    1. 把本文件复制为 outputs/hyperframes/index.template.html（不直接渲染）；
+    2. 由 outputs/hyperframes/scripts/build-i18n.mjs 接收 --locale=<locale> 参数，
+       为每个 target_locale 生成 outputs/hyperframes/index.<locale>.html。
+
+  关键约定（HyperFrames 框架要求 + 本 Skill 强制）：
+    - 根容器必须有 data-composition-id / data-width / data-height；
+      data-duration（秒）由 build-i18n.mjs 在装配时按 timeline.<locale>.json 写入。
+    - 每个 clip（视频 / 图片 / 文本块 / 音频 / 字幕）必须有 data-start
+      data-duration data-track-index；class 含 "clip" 让 HyperFrames 时间引擎控制可见性。
+    - GSAP timeline 必须用 { paused: true } 创建，并注册到 window.__timelines["<id>"]。
+      根 timeline key 固定为 "main"；每个 scene 的子 timeline key 与 scene_id 同名（如 "S03"）。
+    - 所有可见自然语言文本必须以 data-i18n-key="<key>" 标记空占位元素，
+      build-i18n.mjs 会按 outputs/i18n/<locale>.json 注入 textContent。
+      禁止在 HTML 里硬编码任何中 / 英 / 日 / 韩 / 印尼字面量字符串。
+
+  渲染（master_locale 默认 zh-CN）：
+    cd outputs/hyperframes
+    npx hyperframes render index.zh-CN.html --output ../exports/final.zh-CN.mp4 --fps 30
+
+  渲染其他 locale（Stage 7.1 Pass 2 触发后）：
+    npx hyperframes render index.ja-JP.html --output ../exports/final.ja-JP.mp4 --fps 30
+  ============================================================================
+-->
+<!doctype html>
+<html lang="{{LOCALE}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{COMPOSITION_TITLE}}</title>
+
+    <!-- 基础样式：reset + clip 安全规则 + 字幕条 -->
+    <link rel="stylesheet" href="styles/base.css" />
+
+    <!-- 主题：由 skill_config.json.theme 决定 build-i18n.mjs 注入哪一份 -->
+    <link rel="stylesheet" href="styles/themes/{{THEME}}.css" />
+
+    <!-- 按 locale 加载字体（避免一次性塞 5 套 CJK 字体） -->
+    <link rel="stylesheet" href="styles/fonts.{{LOCALE}}.css" />
+
+    <!-- GSAP（HyperFrames 推荐通过 CDN 引入；可固定版本到 ^3.12） -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+
+    <style>
+      /* 给 scene-host / caption-host 一个最小布局兜底；细节走 styles/themes/<theme>.css */
+      .scene-host {
+        position: absolute;
+        inset: 0;
+      }
+      .caption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 80px; /* 安全边距 */
+        text-align: center;
+        font-family: var(--font-sans);
+        color: var(--fg);
+        font-size: 36px;
+        line-height: 1.4;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+        padding: 0 120px;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      根 composition：
+        data-duration 由 build-i18n.mjs 注入（来自 timeline.<locale>.json.total_sec）
+        data-fps 默认 30，可被 hyperframes.config.json 全局覆盖
+    -->
+    <div
+      id="root"
+      data-composition-id="main"
+      data-width="1920"
+      data-height="1080"
+      data-duration="{{TOTAL_SEC}}"
+      data-fps="30"
+    >
+      <!-- ─────────────────────── 视频轨（track 0）：场景子合成 ─────────────────────── -->
+      <!--
+        每个 scene 用一个 .scene-host 占位 clip。HyperFrames 在该时间窗内显示其内部 DOM；
+        scene 内部 HTML 由 build-i18n.mjs 从 scenes/Sxx_<paradigm>.html 内联拷贝进来，
+        并把所有 data-i18n-key="<key>" 节点的 textContent 替换为 i18n 字典对应字符串。
+
+        以下是 build-i18n.mjs 模板循环的占位区域（{{#SCENES}} ... {{/SCENES}}），
+        实际渲染时会按 timeline.<locale>.json.scenes[] 展开。
+      -->
+      {{#SCENES}}
+      <div
+        class="clip scene-host"
+        id="{{scene_id}}-host"
+        data-start="{{from_sec}}"
+        data-duration="{{dur_sec}}"
+        data-track-index="0"
+      >
+        {{SCENE_HTML}}
+      </div>
+      {{/SCENES}}
+
+      <!-- ─────────────────────── 旁白音轨（track 2）：每场景一段 TTS ─────────────────────── -->
+      {{#NARRATION_AUDIO}}
+      <audio
+        class="clip"
+        data-start="{{from_sec}}"
+        data-duration="{{audio_dur_sec}}"
+        data-track-index="2"
+        data-volume="1.0"
+        src="assets/audio/{{LOCALE}}/{{scene_id}}.mp3"
+      ></audio>
+      {{/NARRATION_AUDIO}}
+
+      <!-- ─────────────────────── 背景音乐（track 3）：用户提供时启用 ─────────────────────── -->
+      {{#BGM}}
+      <audio
+        class="clip"
+        data-start="0"
+        data-duration="{{TOTAL_SEC}}"
+        data-track-index="3"
+        data-volume="0.08"
+        src="assets/bgm/{{BGM_FILE}}"
+        loop
+      ></audio>
+      {{/BGM}}
+
+      <!-- ─────────────────────── 字幕轨（track 9）：从 captions.<locale>.json 派生 ─────────────────────── -->
+      <!--
+        每条 caption 一个 .caption.clip；data-start / data-duration 直接拷贝自 captions.<locale>.json.items[]；
+        textContent 由 build-i18n.mjs 直接 inject（不走 i18n 字典——captions 已是 locale 特有产物）。
+      -->
+      {{#CAPTIONS}}
+      <div
+        class="caption clip"
+        data-start="{{from_sec}}"
+        data-duration="{{dur_sec}}"
+        data-track-index="9"
+      >{{TEXT}}</div>
+      {{/CAPTIONS}}
+
+      <!-- ─────────────────────── 根 timeline：拼接每个 scene 的子 timeline ─────────────────────── -->
+      <!--
+        根 timeline 装配代码由 build-i18n.mjs 通过 {{TIMELINE_ADDS_JS}} 标量注入；
+        其内容按 timeline.<locale>.json.scenes[] 生成形如：
+          if (window.__timelines && window.__timelines["S01"]) {
+            tl.add(window.__timelines["S01"], 0.000);
+          }
+          ...
+        注入后是合法 JS，不再混入 Mustache 段循环，从而避开 IDE/TS 语法检查噪声。
+      -->
+      <script>
+        // HyperFrames 的 seek 引擎会在 DOMContentLoaded 后查找 window.__timelines["main"]。
+        (function () {
+          const tl = gsap.timeline({ paused: true });
+          {{TIMELINE_ADDS_JS}}
+          window.__timelines = window.__timelines || {};
+          window.__timelines["main"] = tl;
+        })();
+      </script>
+    </div>
+  </body>
+</html>
+
+<!--
+  ============================================================================
+  使用说明（Agent 在 Stage 5 必读）
+  ----------------------------------------------------------------------------
+  1. 本文件是 Mustache 风格的"主模板"，{{...}} 占位符由 build-i18n.mjs 注入。
+     {{#NAME}} ... {{/NAME}} 是循环段（按数组展开）。
+
+  2. 主题切换：只换 styles/themes/<theme>.css 的 CSS 变量；其它 HTML/JS 不改。
+     CSS 变量约定：
+       --bg / --surface / --fg / --muted / --accent / --accent2
+       --font-sans / --font-serif / --font-mono
+       --ease-enter / --ease-emphasize / --ease-exit
+       --space-1 / --space-2 / ... --space-8（间距阶梯）
+
+  3. 字体按 locale 加载：styles/fonts.<locale>.css 用 @font-face 或 @import 加载
+     该 locale 默认字体（详见 references/i18n_guidelines.md §3）。
+
+  4. transition_in 字段映射到根 timeline 的 tween：
+       cut        → 不加额外 tween
+       fade       → tl.fromTo("#Sxx-host", { opacity: 0 }, { opacity: 1, duration: 0.4 }, <from_sec>)
+       slide-left → tl.fromTo("#Sxx-host", { x: 200, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5 }, <from_sec>)
+       wipe       → 使用 HyperFrames Catalog 的 shader-transitions block：
+                     npx hyperframes add flash-through-white
+                     然后在 build-i18n.mjs 中按 storyboard 注入对应 <hf-shader-transition> 节点。
+
+  5. 任何 scene 代码中**不得**硬编码颜色、字号以外的视觉风格；
+     **不得**出现任何中 / 英 / 日 / 韩 / 印尼裸字面量字符串。
+     所有可见文本通过 <span data-i18n-key="<key>"></span> 占位 + i18n 字典注入。
+
+  6. 性能注意：CJK 字体单个 woff2 通常 6–10MB；只 link 当前 locale 的字体文件，
+     不要把 5 套 CJK 字体一起 link，否则首帧渲染会卡很久。
+  ============================================================================
+-->
